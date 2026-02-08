@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VIP İzleme Paneli</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      min-height:100vh;
+      font-family:'Segoe UI',system-ui,sans-serif;
+      background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+      color:#e0e0ff;
+      overflow-x:hidden
+    }
+    .container{max-width:480px;margin:0 auto;padding:20px}
+    header{text-align:center;padding:30px 0 20px}
+    h1{
+      font-size:2.1rem;
+      background:linear-gradient(90deg,#00d4ff,#ff00aa,#00ffea);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      margin-bottom:8px
+    }
+    .subtitle{font-size:1.05rem;opacity:.85;margin-bottom:30px}
+    .card{
+      background:rgba(20,20,45,.65);
+      backdrop-filter:blur(10px);
+      border:1px solid rgba(100,100,255,.18);
+      border-radius:20px;
+      padding:35px 25px;
+      box-shadow:0 15px 40px rgba(0,0,0,.6)
+    }
+    input{
+      width:100%;
+      padding:14px 16px;
+      margin:12px 0;
+      border:1px solid #444488;
+      border-radius:10px;
+      background:rgba(40,40,80,.4);
+      color:#fff;
+      font-size:1.05rem
+    }
+    .btn{
+      width:100%;
+      padding:16px;
+      margin:20px 0 10px;
+      font-size:1.15rem;
+      font-weight:bold;
+      color:#fff;
+      background:linear-gradient(90deg,#00d4ff,#7b00ff);
+      border:none;
+      border-radius:12px;
+      cursor:pointer
+    }
+    .btn-back{
+      background:linear-gradient(90deg,#ff3366,#ff6b6b);
+      margin-top:20px
+    }
+    #qr-area{text-align:center;margin:30px 0;min-height:280px;position:relative}
+    #qr-container{
+      display:inline-block;
+      background:#fff;
+      padding:16px;
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,.5);
+      position:relative
+    }
+    #info-after{display:none;text-align:center;padding:30px 10px}
+    .hidden{display:none!important}
+
+    /* ALT BİLGİ */
+    .device-box{
+      margin-top:30px;
+      padding:20px;
+      background:rgba(30,30,60,.6);
+      border-radius:16px;
+      border:1px solid #4444aa;
+      text-align:center
+    }
+    .label{font-size:.9rem;color:#a0a0ff;margin-bottom:6px}
+    .value{
+      font-size:1.2rem;
+      color:#00ffea;
+      word-break:break-all
+    }
+
+    /* QR erişildi onayı */
+    #access-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      color: #00ff9d;
+      font-size: 2.2rem;
+      font-weight: bold;
+      text-shadow: 0 0 15px rgba(0,255,157,0.9);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #access-overlay.show {
+      opacity: 1;
+    }
+    #access-overlay span {
+      background: rgba(0,0,0,0.4);
+      padding: 18px 36px;
+      border-radius: 16px;
+      border: 2px solid #00ff9d;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>VIP İzleme Paneli</h1>
+  <div class="subtitle">
+    Bu site <strong>MEHMET DEMİREL</strong> tarafından yapılmıştır.<br><br>
+    VIP key için <a href="https://t.me/QRyetkili" style="color:#00d4ff;font-weight:bold;">@QRyetkili</a>
+  </div>
+</header>
+
+<div id="login-card" class="card">
+  <input type="text" id="username" placeholder="Kullanıcı Adı">
+  <input type="password" id="password" placeholder="Şifre">
+  <button class="btn" onclick="startQR()">Giriş Yap</button>
+</div>
+
+<div id="main-area" class="hidden">
+  <button class="btn btn-back" onclick="goBack()">← Geri</button>
+
+  <div id="qr-area">
+    <div id="qr-container">
+      <div id="access-overlay"><span>QR'a erişildi ✓</span></div>
+    </div>
+  </div>
+
+  <div id="info-after">
+    <div>QR okutulduktan sonra cihaz erişimi sağlanır.</div>
+
+    <div class="device-box">
+      <div class="label">Cihaz Adı</div>
+      <div class="value" id="deviceName" contenteditable="true">
+        iPhone 14 Pro Max
+      </div>
+
+      <div class="label" style="margin-top:15px;">IP Adresi</div>
+      <div class="value" id="ipAddress">Yükleniyor...</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+let qr=null;
+
+function startQR(){
+  const user=document.getElementById("username").value.trim();
+  const pass=document.getElementById("password").value.trim();
+  if(!user||!pass){alert("Kullanıcı adı ve şifre giriniz!");return;}
+
+  document.getElementById("login-card").classList.add("hidden");
+  document.getElementById("main-area").classList.remove("hidden");
+
+  const qrContent=`VIP-\( {Date.now()}- \){Math.random().toString(36).slice(2,10)}`;
+  const qrDiv=document.getElementById("qr-container");
+  qrDiv.innerHTML="";
+
+  qr=new QRCode(qrDiv,{
+    text:qrContent,
+    width:260,
+    height:260,
+    colorDark:"#000",
+    colorLight:"#fff",
+    correctLevel:QRCode.CorrectLevel.H
+  });
+
+  setTimeout(()=>{
+    qrDiv.innerHTML=`
+      <div id="access-overlay" class="show"><span>QR'a erişildi ✓</span></div>
+      <video src="video.mp4" autoplay muted loop controls
+        style="width:100%;border-radius:16px;display:block;">
+      </video>
+    `;
+    document.getElementById("qr-area").style.minHeight="80vh";
+    document.getElementById("info-after").style.display="block";
+    loadIP();
+
+    // 4 saniye sonra onay yazısını yavaşça kaldır
+    setTimeout(()=>{
+      const overlay = document.getElementById("access-overlay");
+      if(overlay) overlay.style.opacity = "0";
+      setTimeout(()=> overlay?.remove(), 800);
+    }, 4500);
+  },5000);
+}
+
+function goBack(){
+  document.getElementById("main-area").classList.add("hidden");
+  document.getElementById("login-card").classList.remove("hidden");
+  document.getElementById("info-after").style.display="none";
+  document.getElementById("qr-area").style.minHeight="280px";
+}
+
+/* IP ADRESİ ÇEKME */
+function loadIP(){
+  fetch("https://api.ipify.org?format=json")
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById("ipAddress").innerText=d.ip;
+    })
+    .catch(()=>{
+      document.getElementById("ipAddress").innerText="Alınamadı";
+    });
+}
+</script>
+
+</body>
+</html>
